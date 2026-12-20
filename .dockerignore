@@ -1,0 +1,13 @@
+**
+!gradle/
+!gradle/wrapper/
+!gradle/wrapper/*
+!gradlew
+!build.gradle
+!settings.gradle
+!profiles/
+!profiles/src/
+!profiles/src/**
+!tracking/
+!tracking/src/
+!tracking/src/**

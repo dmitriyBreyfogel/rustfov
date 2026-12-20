@@ -1,0 +1,49 @@
+name: rustfov
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: rustfov
+      POSTGRES_USER: rustfov
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rustfov -d rustfov"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  profiles:
+    build:
+      context: .
+      args:
+        SERVICE: profiles
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      STEAM_API_KEY: ${STEAM_API_KEY:?Set STEAM_API_KEY in .env}
+
+  tracking:
+    build:
+      context: .
+      args:
+        SERVICE: tracking
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      STEAM_API_KEY: ${STEAM_API_KEY:?Set STEAM_API_KEY in .env}
+      DATABASE_URL: jdbc:postgresql://db:5432/rustfov
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ${FRONTEND_DIR:-../frontend}
+    ports:
+      - "127.0.0.1:5173:8080"
+    depends_on:
+      - profiles
+      - tracking
+
+volumes:
+  postgres:
