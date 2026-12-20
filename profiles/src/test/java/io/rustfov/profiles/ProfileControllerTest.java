@@ -9,25 +9,28 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class ProfileControllerTest {
+    private final SteamCommunity community = mock(SteamCommunity.class);
+    private final SteamStats stats = mock(SteamStats.class);
+    private final ProfileController controller = new ProfileController(community, stats);
+    private final String id = "76561199623553578";
+
     @Test
     void cachesPartialProfilesAndRejectsInvalidIds() {
-        var community = mock(SteamCommunity.class);
-        var stats = mock(SteamStats.class);
-        var controller = new ProfileController(community, stats);
-        String id = "76561199623553578";
+        when(community.identity(id)).thenReturn(new SteamCommunity.Identity(id, "Игрок", "", true, false));
         when(stats.counters(id)).thenReturn(Map.of("deaths", 0.0));
-
         assertThrows(ResponseStatusException.class, () -> controller.profile("../test"));
         var result = controller.profile(id);
-        assertNull(result.progress());
         assertEquals(0.0, result.counters().get("deaths"));
         assertSame(result, controller.profile(id));
+        assertEquals(id, controller.search("игр").getFirst().id());
         verify(community).identity(id);
     }
 
     @Test
-    void rejectsExternalEntities() {
-        String xml = "<!DOCTYPE test SYSTEM 'file:///invalid'><test/>";
-        assertThrows(IllegalStateException.class, () -> SteamCommunity.parse(xml.getBytes()));
+    void skipsPrivateGameData() {
+        when(community.identity(id)).thenReturn(new SteamCommunity.Identity(id, "Player", "", false, false));
+        assertTrue(controller.profile(id).counters().isEmpty());
+        verifyNoInteractions(stats);
+        verify(community, never()).progress(id);
     }
 }

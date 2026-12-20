@@ -15,7 +15,8 @@ class SteamStats {
     private final String key;
 
     SteamStats(RestClient.Builder builder, @Value("${STEAM_API_KEY:}") String key) {
-        this.client = builder.baseUrl("https://api.steampowered.com").build();
+        this.client = builder.baseUrl("https://api.steampowered.com")
+                .defaultHeader("x-webapi-key", key).build();
         this.key = key;
     }
 
@@ -26,7 +27,7 @@ class SteamStats {
         }
         try {
             JsonNode response = client.get()
-                    .uri("/ISteamUserStats/GetUserStatsForGame/v2/?appid=252490&steamid={id}&key={key}", id, key)
+                    .uri("/ISteamUserStats/GetUserStatsForGame/v2/?appid=252490&steamid={id}", id)
                     .retrieve().body(JsonNode.class);
             if (response == null) {
                 return Map.of();
