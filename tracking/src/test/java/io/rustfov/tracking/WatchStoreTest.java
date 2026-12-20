@@ -5,7 +5,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.databind.ObjectMapper;
+
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -41,11 +41,7 @@ class WatchStoreTest {
         assertFalse(store.inbox(first).getFirst().online());
     }
 
-    private BattleMetrics.Player player(String online) {
-        return BattleMetrics.parse(new ObjectMapper().readTree("""
-                {"data":{"id":"42","attributes":{"name":"test"}},"included":[
-                  {"id":"1","type":"server","attributes":{"name":"EU"},
-                   "relationships":{"game":{"data":{"id":"rust"}}},"meta":{"online":%s}}]}
-                """.formatted(online)));
+    private SteamPresence.Player player(String online) {
+        return new SteamPresence.Player("test", "null".equals(online) ? null : Boolean.valueOf(online));
     }
 }
